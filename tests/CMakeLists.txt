@@ -68,7 +68,7 @@ if(BUILD_X11)
   # those tests exist, without serializing the rest of the Catch2 suite.
   file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/x11-test-properties.cmake"
     CONTENT [=[
-foreach(x11_case x11_foreground_alpha x11_input_alpha x11_input_alpha_images x11_xft_color x11_xft_reload x11_configure_size x11_strut_properties)
+foreach(x11_case x11_foreground_alpha x11_input_alpha x11_input_alpha_images x11_image_lookup x11_xft_color x11_xft_reload x11_configure_size x11_strut_properties)
   list(FIND test-conky_TESTS ${x11_case} x11_case_index)
   if(NOT x11_case_index EQUAL -1)
     set_tests_properties(${x11_case} PROPERTIES
@@ -114,6 +114,11 @@ endforeach()
       set_tests_properties(x11_resize PROPERTIES
         TIMEOUT 45 SKIP_RETURN_CODE 77 LABELS "integration;x11"
         RESOURCE_LOCK x11_test_display)
+      if(BUILD_LUA_CAIRO_XLIB AND BUILD_XDBE)
+        add_dependencies(test-conky conky-cairo)
+        set_property(TEST x11_resize APPEND PROPERTY ENVIRONMENT
+          "CONKY_TEST_CAIRO_MODULES=$<TARGET_FILE_DIR:conky-cairo>")
+      endif()
       if(HAVE_XRANDR)
         find_program(XRANDR xrandr)
         if(XRANDR)
