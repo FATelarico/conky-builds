@@ -7,15 +7,12 @@
   <a href="https://fatelarico.eu/conky-builds/apt/conky-builds.asc" taget="_blank">
     <img src="https://img.shields.io/badge/GPG-Signed-lightblue?logo=gnuprivacyguard&labelColor=grey" alt="GPG signed repository" />
   </a>
-  </br>
-  <a href="https://www.debian.org/devel/testing" taget="_blank">
-    <img src="https://img.shields.io/badge/Channel-Testing-A80030?logo=debian&labelColor=grey" alt="Debian Testing" />
-  </a>
   <a href="https://www.debian.org/ports/amd64/" taget="_blank">
     <img src="https://img.shields.io/badge/architecture-amd64-purple?labelColor=grey" alt="AMD64 architecture" />
   </a>
-
-[![CI](https://github.com/brndnmtthws/conky/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/brndnmtthws/conky/actions/workflows/ci.yaml)
+  <a href="https://github.com/brndnmtthws/conky/actions/workflows/ci.yaml" target="_blank">
+    <img src="https://github.com/brndnmtthws/conky/actions/workflows/ci.yaml/badge.svg?branch=main" />
+  </a>
 </div>
 
 </br><div align="center">
@@ -24,37 +21,95 @@
 
 </div></br>
 
-Unofficial, lightweight Conky builds for Debian Testing (`amd64`), with a
-choice of native X11 and Wayland rendering and optional NVIDIA Management
-Library (NVML) monitoring. The project originated as a Wayland/NVML build for
-COSMIC, but is not specific to that desktop environment.
+Unofficial, lightweight Conky builds for Debian for `x86_64` machines, for either
+X11 or Wayland rendering or both plus, optionally, runtime support for the NVIDIA 
+Management Library (NVML) monitoring.
 
-This fork provides a reproducible build and packaging configuration to install
-Conky through `apt` rather than running the AppImage.
+
+
+> [!NOTE]
+>
+> The project originated as a Wayland/NVML build for Wayland, and some remants of that configuration
+> still remain here and there.
+> Yet, they are harmless and will eventually be pruned.
+
+
+This fork occasionally provide upstream fixes (e.g., ) and provides a reproducible config for
+building and packaging Conky so that it can be installed through `apt` rather than running the
+official repo's AppImage.
+
+## Quick start
+
+On an `x86_64` machine running Debian or a derivative distro, add the repository signing key, 
+configure the APT repository, and install your preferred Conky variant:
+
+```sh
+sudo apt install ca-certificates curl
+
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -fsSL https://fatelarico.eu/conky-builds/apt/conky-builds.asc \
+    -o /etc/apt/keyrings/conky-builds.asc
+
+sudo tee /etc/apt/sources.list.d/conky-builds.sources >/dev/null <<'EOF'
+Types: deb
+URIs: https://fatelarico.eu/conky-builds/apt/
+Suites: testing
+Components: main
+Architectures: amd64
+Signed-By: /etc/apt/keyrings/conky-builds.asc
+EOF
+
+sudo apt update
+sudo apt install conky-wayland-nvml
+```
+
+Replace `conky-wayland-nvml` with your preferred package variant (see the [table below](#packages)).
+
+For detailed instructions, including signing key fingerprint
+verification, see [Installation](#installation) and [Manual installation](#manual-installation) below.
 
 ## Packages
 
-| Display backend | Generic | NVIDIA NVML |
-| --- | --- | --- |
-| X11 only | `conky-x11` | `conky-x11-nvml` |
-| Wayland only | `conky-wayland` | `conky-wayland-nvml` |
-| X11 and Wayland | `conky-desktop` | `conky-desktop-nvml` |
+<div align="center">
 
-All six variants use the same lightweight feature profile and upstream version.
-Generic variants omit both NVIDIA monitoring backends; NVML variants use NVML,
-not XNVCtrl. Generic does not imply a native AMD or Intel GPU monitoring backend:
-existing hardware-monitoring objects such as `hwmon` remain available.
-The variants are mutually exclusive because each installs `/usr/bin/conky`.
+| <span><img width="32" src="https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/debian.svg"/><br> Package</span> | <span><img width="32" src="https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/nvidia.svg"/><br>NVML</span> | <span><img width="32" src="https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/X11.svg/330px-X11.svg.png"/><br>X11</span> | <span><img width="32" src="https://upload.wikimedia.org/wikipedia/commons/9/99/Wayland_Logo.svg"/><br> Wayland</span> |
+| :----------------------------------------------------------- | :----------------------------------------------------------: | :----------------------------------------------------------: | :----------------------------------------------------------: |
+|                     `conky-desktop-nvml`                     | <img width="24" src="https://em-content.zobj.net/source/toss-face/330/check-mark-button_2705.png"/> | <img width="24" src="https://em-content.zobj.net/source/toss-face/330/check-mark-button_2705.png"/> | <img width="24" src="https://em-content.zobj.net/source/toss-face/330/check-mark-button_2705.png"/> |
+|                       `conky-desktop`                        |                                                              | <img width="24" src="https://em-content.zobj.net/source/toss-face/330/check-mark-button_2705.png"/> | <img width="24" src="https://em-content.zobj.net/source/toss-face/330/check-mark-button_2705.png"/> |
+|                     `conky-wayland-nvml`                     | <img width="24" src="https://em-content.zobj.net/source/toss-face/330/check-mark-button_2705.png"/> |                                                              | <img width="24" src="https://em-content.zobj.net/source/toss-face/330/check-mark-button_2705.png"/> |
+|                       `conky-wayland`                        |                                                              |                                                              | <img width="24" src="https://em-content.zobj.net/source/toss-face/330/check-mark-button_2705.png"/> |
+|                       `conky-x11-nvml`                       | <img width="24" src="https://em-content.zobj.net/source/toss-face/330/check-mark-button_2705.png"/> | <img width="24" src="https://em-content.zobj.net/source/toss-face/330/check-mark-button_2705.png"/> |                                                              |
+|                         `conky-x11`                          |                                                              | <img width="24" src="https://em-content.zobj.net/source/toss-face/330/check-mark-button_2705.png"/> |                                                              |
+
+</div>
+
+
+All six variants attempt to implement a lightweight packaging of the upstream version. 
+For instance, `nvml` variants use NVML and do not support `XNVCtrl` whereas 
+the `generic` variants omit *both* NVIDIA monitoring backends while still supporting AMD 
+and Intel GPUs though `hwmon` and other built-in packages.
+
+
+
+> [!IMPORTANT]
+>
+> The variants are mutually exclusive, each of them installs `/usr/bin/conky` and 
+> apt records them as replacing one another as well as the version of `conky` in 
+> Debian's official repository.
+
+
+
 New variants become available through APT when their complete release is approved.
 
 ## Features
 
-- Select native X11, native Wayland, or both display backends at build time.
-- Desktop widgets use the Wayland layer-shell protocol on compatible compositors.
-- Explicit Wayland monitor selection on multi-monitor setups.
-- Optional native NVIDIA GPU monitoring via NVML, including a compatibility workaround for older temperature APIs.
-- A common size-optimised build profile using shared system libraries and disabling optional features.
-- A single-panel example configuration for CPU, GPU, memory, storage and network monitoring.
+- Shed some weighy bt support X11, Wayland, or both as needed while disabling the remaining optional features.
+- (Forked) On compatible compositors, the desktop widgets use the Wayland layer-shell protocol.
+- (Forked) Allows explicitmonitor selection on multi-monitor setups for the `wayland` variants.
+- (Contributed upstream) Optional native NVIDIA GPU monitoring via NVML, including a compatibility workaround for older temperature APIs.
+- (Forked) An [example configuration](#configuration) for CPU, GPU, memory, storage and network monitoring.
+
+
 
 > [!NOTE]
 >
@@ -65,13 +120,22 @@ New variants become available through APT when their complete release is approve
 
 ## Compatibility
 
-The original Wayland/NVML build was tested on Debian Testing (`amd64`) with COSMIC and an NVIDIA GeForce GPU, and on KDE on Wayland. Other Wayland compositors supporting layer-shell should also work. The additional variants are covered by the Debian Testing CI matrix; this does not establish compatibility with every physical GPU or desktop environment.
+The original Wayland/NVML build was tested on Debian Testing (`amd64`) with COSMIC and an NVIDIA GeForce GPU, and on KDE on Wayland. Other Wayland compositors supporting layer-shell should also work.
+The additional variants are covered by the Debian Testing CIs; reports of bugs on specific GPUs or DEs are welcome.
 
-All packaged executables depend on their required shared system libraries. Only the NVML variants explicitly require `libnvidia-ml1` and recommend `nvidia-smi`; the appropriate NVIDIA driver must be installed separately for hardware monitoring. On Debian, the NVIDIA runtime is distributed in the non-free archive component.
+All packaged executables depend on their required shared system libraries. Hence, the `nvml` variants require `libnvidia-ml1` and recommend `nvidia-smi`; the appropriate NVIDIA driver must be installed separately for hardware monitoring.
+
+
+
+> [!NOTE]
+> 
+> On Debian, the NVIDIA runtime is distributed in the `non-free` repo.
+
+
 
 ## Installation
 
-The project provides a signed APT repository for **Debian Testing (`amd64`)**, hosted on GitHub Pages. It distributes approved stable Conky release builds. The original APT URL, suite and signing key are unchanged.
+The project provides a signed APT repository for Debian (arch: `amd64`; channel: *Testing*), hosted on GitHub Pages.
 
 ### APT repository (Recommended)
 
@@ -144,7 +208,7 @@ Substitute another package name from the table above to select a different
 variant. Check `apt-cache policy <package-name>` for availability, and review
 APT's proposed removals when switching variants.
 
-#### Updates
+#### Update
 
 Once the repository is configured, subsequent releases are delivered through standard APT updates:
 
@@ -155,7 +219,7 @@ sudo apt upgrade
 
 There is no need to download or reinstall packages manually when a new release becomes available.
 
-### Manual installation (Advanced)
+### Manual installation (Advanced) {#manual-installation}
 
 Alternatively, download the appropriate `.deb` package from the [GitHub Releases](https://github.com/FATelarico/conky-builds/releases) page.
 
@@ -190,7 +254,8 @@ conky --version
 conky --doctor
 ```
 
-Each package installs `/usr/bin/conky` and replaces conflicting Debian Conky packages (`conky-all`, `conky-cli`, and `conky-std`) and the other downstream variants.
+Each package installs `/usr/bin/conky` and replaces conflicting Debian Conky packages (`conky-all`, `conky-cli`, and `conky-std`) and the other variants 
+offered by this soft fork.
 
 Users migrating from a previously installed `.deb` of `conky-wayland-nvml` can configure the APT repository without uninstalling the existing package.
 
@@ -266,10 +331,11 @@ and the six-package release approval process.
 
 ## Upstream and licensing
 
-This project is an unofficial fork of [`brndnmtthws/conky`](https://github.com/brndnmtthws/conky). It does not replace upstream Conky or the official Debian packages.
+This project is an unofficial fork of [`brndnmtthws/conky`](https://github.com/brndnmtthws/conky).
 
 The upsteam README remains available as `./README.upstream.md`, together with the associated license files (`LICENSE.md`, `LICENSE.BSD`) and the copyright notices (`AUTHORS`).
 The modified source and build instructions are maintained in this repository.
 
 Issues specific to this build or its packaging should be reported to this fork.
+
 General Conky issues should be reported to the upstream project as appropriate.
