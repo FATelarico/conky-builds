@@ -1,19 +1,22 @@
 #!/usr/bin/env bash
-# Configure and compile the Wayland/NVML Conky fork without installing it.
+# Configure and compile a downstream Conky variant without installing it.
 set -euo pipefail
 
 root_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
-build_dir="$root_dir/build"
 jobs=${JOBS:-6}
 
 fail() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 
 if [[ ${1:-} == --help || ${1:-} == -h ]]; then
-    printf 'Usage: JOBS=6 %s\nBuilds in the repository build/ directory; does not install.\n' "$0"
+    printf 'Usage: CONKY_DISPLAY=wayland CONKY_GPU=nvml JOBS=6 %s\nDisplay: x11, wayland, desktop; GPU: generic, nvml.\nBuilds in a variant-specific directory; does not install.\n' "$0"
     exit 0
 fi
 [[ $# -eq 0 ]] || fail 'Unexpected arguments; use --help.'
 [[ $jobs =~ ^[1-9][0-9]*$ ]] || fail 'JOBS must be a positive integer.'
+# shellcheck source=packaging/variant.sh
+source "$root_dir/packaging/variant.sh"
+select_variant
+build_dir="$root_dir/$build_subdir"
 [[ -f "$root_dir/CMakeLists.txt" && -d "$root_dir/src" ]] ||
     fail 'Place this script in packaging/ inside the Conky source tree.'
 for tool in cmake ninja; do
@@ -29,10 +32,10 @@ cmake -S "$root_dir" -B "$build_dir" -G Ninja \
     -DCMAKE_BUILD_TYPE=MinSizeRel \
     -DCMAKE_INSTALL_PREFIX=/usr \
     -DLOCALE_DIR=/usr/share/locale \
-    -DBUILD_WAYLAND=ON \
-    -DBUILD_X11=OFF \
+    -DBUILD_WAYLAND="$build_wayland" \
+    -DBUILD_X11="$build_x11" \
     -DBUILD_NVIDIA=OFF \
-    -DBUILD_NVIDIA_NVML=ON \
+    -DBUILD_NVIDIA_NVML="$build_nvml" \
     -DBUILD_IOSTATS=ON \
     -DBUILD_IMLIB2=OFF \
     -DBUILD_LUA_CAIRO=OFF \

@@ -1,18 +1,16 @@
 #!/usr/bin/env bash
-# Package the configured Wayland/NVML build using local CPack metadata.
+# Package the selected configured Conky build using local CPack metadata.
 set -euo pipefail
 
 root_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
-build_dir="$root_dir/build"
 package_dir="$root_dir/packages"
 local_config="$root_dir/packaging/CPackLocal.cmake"
-cache="$build_dir/CMakeCache.txt"
 jobs=${JOBS:-6}
 
 fail() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 
 if [[ ${1:-} == --help || ${1:-} == -h ]]; then
-    printf 'Usage: JOBS=6 %s [--snapshot]\nPackages an existing build; does not install.\nUse --snapshot for development binaries.\n' "$0"
+    printf 'Usage: CONKY_DISPLAY=wayland CONKY_GPU=nvml JOBS=6 %s [--snapshot]\nDisplay: x11, wayland, desktop; GPU: generic, nvml.\nPackages an existing variant build; does not install.\nUse --snapshot for development binaries.\n' "$0"
     exit 0
 fi
 snapshot=0
@@ -22,6 +20,11 @@ if [[ ${1:-} == --snapshot ]]; then
 fi
 [[ $# -eq 0 ]] || fail 'Unexpected arguments; use --help.'
 [[ $jobs =~ ^[1-9][0-9]*$ ]] || fail 'JOBS must be a positive integer.'
+# shellcheck source=packaging/variant.sh
+source "$root_dir/packaging/variant.sh"
+select_variant
+build_dir="$root_dir/$build_subdir"
+cache="$build_dir/CMakeCache.txt"
 for tool in cmake cpack dpkg dpkg-deb dpkg-shlibdeps ar tar sha256sum; do
     command -v "$tool" >/dev/null 2>&1 || fail "Required tool not found: $tool"
 done
@@ -53,10 +56,10 @@ require_bool() {
 require_setting CMAKE_HOME_DIRECTORY "$root_dir"
 require_setting CMAKE_INSTALL_PREFIX /usr
 require_setting CMAKE_BUILD_TYPE MinSizeRel
-require_bool BUILD_WAYLAND ON
-require_bool BUILD_X11 OFF
+require_bool BUILD_WAYLAND "$build_wayland"
+require_bool BUILD_X11 "$build_x11"
 require_bool BUILD_NVIDIA OFF
-require_bool BUILD_NVIDIA_NVML ON
+require_bool BUILD_NVIDIA_NVML "$build_nvml"
 require_bool BUILD_IOSTATS ON
 
 # Zstd is available in CPack 3.22+, but the DEB-specific compression
@@ -73,7 +76,18 @@ fi
 cmake --build "$build_dir" --parallel "$jobs"
 binary="$build_dir/src/conky"
 [[ -x "$binary" ]] || fail "Expected executable not found: $binary"
-version_output=$("$binary" --version)
+version_output=$(LC_ALL=C "$binary" --version)
+require_feature() {
+    local label=$1 expected=$2 actual=OFF
+    if grep -Fxq -- "$label" <<< "$version_output"; then
+        actual=ON
+    fi
+    [[ $actual == "$expected" ]] || fail "Unexpected compiled feature '$label': $actual (expected $expected)."
+}
+require_feature ' X11:' "$build_x11"
+require_feature ' Wayland:' "$build_wayland"
+require_feature '  * nvidia (NVML)' "$build_nvml"
+require_feature '  * nvidia' OFF
 binary_version=$(awk '$1 == "conky" {print $2; exit}' <<< "$version_output")
 [[ -n "$binary_version" ]] || fail 'Could not determine the built Conky version.'
 
@@ -102,6 +116,8 @@ cpack --config "$build_dir/CPackConfig.cmake" \
     -G DEB \
     -B "$stage" \
     -D "CPACK_PROJECT_CONFIG_FILE=$local_config" \
+    -D "CPACK_LOCAL_DISPLAY=$CONKY_DISPLAY" \
+    -D "CPACK_LOCAL_GPU=$CONKY_GPU" \
     "${extra_cpack_args[@]}"
 
 shopt -s nullglob
@@ -111,9 +127,21 @@ deb=${packages[0]}
 name=$(dpkg-deb -f "$deb" Package)
 version=$(dpkg-deb -f "$deb" Version)
 architecture=$(dpkg-deb -f "$deb" Architecture)
-[[ $name == conky-wayland-nvml ]] || fail "Unexpected package name: $name"
-[[ $version == "$package_upstream_version"-* ]] ||
+[[ $name == "$package_name" ]] || fail "Unexpected package name: $name"
+[[ $architecture == amd64 ]] || fail "Unexpected architecture: $architecture (expected amd64)."
+[[ $version =~ ^"$package_upstream_version"-1\+"$CONKY_DISPLAY.$CONKY_GPU"[1-9][0-9]*$ ]] ||
     fail "Package version $version does not match binary $binary_version; review CPackLocal.cmake."
+depends=$(dpkg-deb -f "$deb" Depends)
+recommends=$(dpkg-deb -f "$deb" Recommends)
+nvml_dep_pattern='(^|[[:space:],])libnvidia-ml1([[:space:],(]|$)'
+if [[ $build_nvml == ON ]]; then
+    [[ $depends =~ $nvml_dep_pattern ]] ||
+        fail 'NVML package lacks its NVIDIA runtime dependency.'
+    [[ $recommends == nvidia-smi ]] || fail 'NVML package lacks the diagnostic recommendation.'
+else
+    [[ ! $depends =~ $nvml_dep_pattern && $recommends != *nvidia-smi* ]] ||
+        fail 'Generic package unexpectedly requires or recommends NVIDIA runtime components.'
+fi
 filename="${name}_${version#*:}_${architecture}.deb"
 [[ ${deb##*/} == "$filename" ]] || fail "Unexpected package filename: ${deb##*/}"
 
