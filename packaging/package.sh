@@ -129,7 +129,7 @@ version=$(dpkg-deb -f "$deb" Version)
 architecture=$(dpkg-deb -f "$deb" Architecture)
 [[ $name == "$package_name" ]] || fail "Unexpected package name: $name"
 [[ $architecture == amd64 ]] || fail "Unexpected architecture: $architecture (expected amd64)."
-[[ $version =~ ^"$package_upstream_version"-1\+"$CONKY_DISPLAY.$CONKY_GPU"[1-9][0-9]*$ ]] ||
+[[ $version =~ ^"$package_upstream_version"-[1-9][0-9]*\+conkybuilds$ ]] ||
     fail "Package version $version does not match binary $binary_version; review CPackLocal.cmake."
 depends=$(dpkg-deb -f "$deb" Depends)
 recommends=$(dpkg-deb -f "$deb" Recommends)

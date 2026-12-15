@@ -162,24 +162,23 @@ Alternatively, download the appropriate `.deb` package from the [GitHub Releases
 Packages follow this naming convention:
 
 ```text
-<PACKAGE>_<UPSTREAM_VERS>-1+<DISPLAY>.<GPU><BUILD_VERS>_amd64.deb
+<PACKAGE>_<UPSTREAM_VERS>-<BUILD_VERS>+conkybuilds_amd64.deb
 ```
 
 Where:
 
 - `PACKAGE` is one of the six package names.
-- `UPSTREAM_VERS` is the corresponding upstream Conky release (e.g., `1.27.1`).
-- `DISPLAY` is `x11`, `wayland` or `desktop`; `GPU` is `generic` or `nvml`.
-- `BUILD_VERS` is the downstream packaging revision.
+- `UPSTREAM_VERS` is the corresponding upstream Conky release (e.g., `1.27.2`).
+- `BUILD_VERS` is the downstream packaging revision, identical for all six variants.
 
 Each published package is accompanied by a SHA-256 checksum file, which can be used to verify its integrity before installation.
 
 For example:
 
 ```sh
-sha256sum -c conky-wayland-nvml_1.27.1-1+wayland.nvml1_amd64.deb.sha256
+sha256sum -c conky-wayland-nvml_1.27.2-2+conkybuilds_amd64.deb.sha256
 
-sudo apt install ./conky-wayland-nvml_1.27.1-1+wayland.nvml1_amd64.deb
+sudo apt install ./conky-wayland-nvml_1.27.2-2+conkybuilds_amd64.deb
 ```
 
 ### Verify the installation

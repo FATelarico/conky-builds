@@ -35,8 +35,11 @@ build_archive() (
     latest_version=''
     # Validate the entire allowlist before accessing release assets. Historical
     # three-column rows remain valid; a new four-column release must list each
-    # of the six variants exactly once, with a shared upstream version/revision.
+    # of the six variants exactly once, with a shared upstream version, revision
+    # and versioning scheme. Retain the old profile-specific versions for
+    # previously approved matrix releases.
     declare -A seen_files=() seen_variants=() variant_counts=()
+    declare -A variant_revisions=() variant_schemes=()
     tags=() names=() versions=() digests=()
     while read -r tag field2 field3 field4 extra || [[ -n ${tag:-} ]]; do
         [[ -z $tag || $tag == \#* ]] && continue
@@ -60,10 +63,23 @@ build_archive() (
                     suffix="${suffix%-nvml}.nvml" ;;
                 *) fail "Unsupported package: $asset_package" ;;
             esac
-            [[ $version =~ ^([0-9]+\.[0-9]+\.[0-9]+)-1\+([a-z0-9]+\.(generic|nvml))([1-9][0-9]*)$ ]] ||
+            if [[ $version =~ ^([0-9]+\.[0-9]+\.[0-9]+)-([1-9][0-9]*)\+conkybuilds$ ]]; then
+                upstream_tag="v${BASH_REMATCH[1]}"
+                revision=${BASH_REMATCH[2]}
+                scheme=uniform
+            elif [[ $version =~ ^([0-9]+\.[0-9]+\.[0-9]+)-1\+([a-z0-9]+\.(generic|nvml))([1-9][0-9]*)$ ]]; then
+                [[ ${BASH_REMATCH[2]} == "$suffix" ]] || fail "Version does not match package: $asset_package"
+                upstream_tag="v${BASH_REMATCH[1]}"
+                revision=${BASH_REMATCH[4]}
+                scheme=profile
+            else
                 fail "Invalid variant Debian package version: $version"
-            [[ ${BASH_REMATCH[2]} == "$suffix" ]] || fail "Version does not match package: $asset_package"
-            expected_tag="v${BASH_REMATCH[1]}-variants${BASH_REMATCH[4]}"
+            fi
+            # Accept the upstream tag, or the revision-qualified tag for rebuilds.
+            expected_tag=$upstream_tag
+            if [[ $tag == "$upstream_tag-variants$revision" ]]; then
+                expected_tag=$tag
+            fi
         fi
         [[ $tag == "$expected_tag" ]] || fail "Tag does not match package version: $tag"
         [[ $digest =~ ^[0-9a-f]{64}$ ]] || fail "Invalid SHA-256 for $tag"
@@ -71,6 +87,12 @@ build_archive() (
         [[ ! ${seen_files[$filename]+x} ]] || fail "Duplicate manifest package: $filename"
         seen_files[$filename]=1
         if [[ -n $field4 ]]; then
+            [[ ${variant_revisions[$tag]:-$revision} == "$revision" ]] ||
+                fail "Mixed downstream revisions in $tag"
+            variant_revisions[$tag]=$revision
+            [[ ${variant_schemes[$tag]:-$scheme} == "$scheme" ]] ||
+                fail "Mixed versioning schemes in $tag"
+            variant_schemes[$tag]=$scheme
             key="$tag/$asset_package"
             [[ ! ${seen_variants[$key]+x} ]] || fail "Duplicate variant in $tag: $asset_package"
             seen_variants[$key]=1

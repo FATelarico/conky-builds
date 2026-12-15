@@ -8,7 +8,8 @@ if(NOT CPACK_GENERATOR STREQUAL "DEB")
 endif()
 
 # Package identity. Increment the shared revision for packaging-only updates.
-# Defaults preserve the original Wayland/NVML package name and version scheme.
+# Defaults preserve the original Wayland/NVML package name. All variants
+# use the same Debian revision; 2 sorts above the historical 1+... suffixes.
 if(NOT DEFINED CPACK_LOCAL_DISPLAY)
     set(CPACK_LOCAL_DISPLAY "wayland")
 endif()
@@ -49,7 +50,7 @@ else()
     set(CPACK_DEBIAN_PACKAGE_VERSION "${CPACK_PACKAGE_VERSION}")
 endif()
 
-set(CPACK_DEBIAN_PACKAGE_RELEASE "1+${CPACK_LOCAL_DISPLAY}.${CPACK_LOCAL_GPU}2")
+set(CPACK_DEBIAN_PACKAGE_RELEASE "2+conkybuilds")
 set(CPACK_DEBIAN_PACKAGE_MAINTAINER "${CPACK_PACKAGE_CONTACT}")
 set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/brndnmtthws/conky")
 set(CPACK_DEBIAN_PACKAGE_SECTION "utils")

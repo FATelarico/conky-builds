@@ -91,8 +91,9 @@ class ArchiveTest(unittest.TestCase):
         return self.asset("v1.27.2-wayland-nvml1", "conky-wayland-nvml",
                           "1.27.2-1+wayland.nvml1", legacy=True)
 
-    def variants(self, *, bad_control=False):
-        return [self.asset("v1.27.2-variants2", name, f"1.27.2-1+{suffix}2",
+    def variants(self, *, tag="v1.27.2", bad_control=False, profile_versions=False):
+        return [self.asset(tag, name,
+                           f"1.27.2-1+{suffix}2" if profile_versions else "1.27.2-2+conkybuilds",
                            control_package="wrong-package" if bad_control and name == "conky-x11" else None)
                 for name, suffix in VARIANTS.items()]
 
@@ -125,8 +126,59 @@ class ArchiveTest(unittest.TestCase):
             self.assertIn(f"Package: {name}\n", packages)
             self.assertIn(f"Filename: pool/main/c/{name}/", packages)
         self.assertEqual(packages.count("Package: conky-wayland-nvml\n"), 2)
+        self.assertEqual(packages.count("Version: 1.27.2-2+conkybuilds\n"), 6)
         self.assertEqual(json.loads((apt / "badge.json").read_text())["message"],
+                         "1.27.2-2+conkybuilds")
+
+    def test_historical_profile_release_with_bare_tag(self):
+        result = self.build(self.variants(profile_versions=True))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads((self.site / "apt/badge.json").read_text())["message"],
                          "1.27.2-1+wayland.nvml2")
+
+    def test_uniform_release_with_historical_profile_release(self):
+        result = self.build([self.legacy(),
+                             *self.variants(tag="v1.27.2-variants2", profile_versions=True),
+                             *self.variants()])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        apt = self.site / "apt"
+        self.assertEqual(len(list((apt / "pool").rglob("*.deb"))), 13)
+        self.assertEqual(json.loads((apt / "badge.json").read_text())["message"],
+                         "1.27.2-2+conkybuilds")
+
+    def test_uniform_version_is_upgrade(self):
+        for suffix in VARIANTS.values():
+            for revision in (1, 2, 99):
+                previous = f"1.27.2-1+{suffix}{revision}"
+                with self.subTest(previous=previous):
+                    subprocess.run(["dpkg", "--compare-versions", "1.27.2-2+conkybuilds",
+                                    "gt", previous], check=True)
+        subprocess.run(["dpkg", "--compare-versions", "1.27.2-3+conkybuilds",
+                        "gt", "1.27.2-2+conkybuilds"], check=True)
+
+    def test_revision_qualified_tag(self):
+        result = self.build(self.variants(tag="v1.27.2-variants2"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_mixed_downstream_revisions(self):
+        rows = self.variants()
+        rows[0] = rows[0].replace("-2+conkybuilds", "-3+conkybuilds")
+        self.assert_rejected(rows, "Mixed downstream revisions", preflight=True)
+
+    def test_mixed_historical_downstream_revisions(self):
+        rows = self.variants(profile_versions=True)
+        rows[0] = rows[0].replace("x11.generic2", "x11.generic3")
+        self.assert_rejected(rows, "Mixed downstream revisions", preflight=True)
+
+    def test_mixed_versioning_schemes(self):
+        rows = self.variants()
+        rows[0] = rows[0].replace("-2+conkybuilds", "-1+x11.generic2")
+        self.assert_rejected(rows, "Mixed versioning schemes", preflight=True)
+
+    def test_invalid_uniform_version(self):
+        rows = self.variants()
+        rows[0] = rows[0].replace("-2+conkybuilds", "-0+conkybuilds")
+        self.assert_rejected(rows, "Invalid variant Debian package version", preflight=True)
 
     def test_partial_release(self):
         self.assert_rejected(self.variants()[:-1], "Incomplete variant release", preflight=True)
@@ -136,13 +188,18 @@ class ArchiveTest(unittest.TestCase):
         self.assert_rejected([*rows, rows[0]], "Duplicate manifest package", preflight=True)
 
     def test_wrong_version_profile(self):
-        rows = self.variants()
+        rows = self.variants(profile_versions=True)
         rows[0] = rows[0].replace("x11.generic2", "wayland.generic2")
         self.assert_rejected(rows, "Version does not match package", preflight=True)
 
     def test_wrong_release_tag(self):
         rows = self.variants()
-        rows[0] = rows[0].replace("variants2", "variants3")
+        rows[0] = rows[0].replace("v1.27.2 ", "v1.27.3 ", 1)
+        self.assert_rejected(rows, "Tag does not match package version", preflight=True)
+
+    def test_wrong_revision_qualified_tag(self):
+        rows = self.variants(tag="v1.27.2-variants2")
+        rows[0] = rows[0].replace("variants2", "variants3", 1)
         self.assert_rejected(rows, "Tag does not match package version", preflight=True)
 
     def test_wrong_package_control(self):

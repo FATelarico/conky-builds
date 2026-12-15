@@ -108,19 +108,27 @@ headless CI does not replace that.
 ## Stable release and APT approval
 
 All variants share one upstream version and one downstream packaging revision.
-The Debian version is `<upstream>-1+<display>.<gpu><revision>`. The first matrix
-revision is `2`, making `1.27.2-1+wayland.nvml2` an upgrade from the existing
-`1.27.2-1+wayland.nvml1`. Increment the shared revision in `CPackLocal.cmake`
-when rebuilding an already published upstream version; never replace an
-existing published package with different contents.
+The Debian version is `<upstream>-<revision>+conkybuilds`, for example
+`1.27.2-2+conkybuilds`. The package name identifies the display and GPU variant;
+all six packages in a release have the same version. Revision `2` sorts above
+both historical `1.27.2-1+wayland.nvml1` and `1.27.2-1+wayland.nvml2`
+versions (and the equivalent old profile-specific versions).
+Increment the shared revision in `CPackLocal.cmake` when rebuilding an already
+published upstream version. Never replace an approved asset with different
+contents. The importer accepts previously approved profile-specific versions
+but does not allow mixing the old and new schemes within one release tag.
 
 1. Run the downstream CI against the intended release commit. Check the six
    matrix jobs, the `release_ready` job and the checksums. Download all six
    artifacts from that same successful run into a clean staging directory.
-2. Create and publish a stable GitHub release for that commit, using tag
-   `v<upstream>-variants<revision>` (for example `v1.27.2-variants2`). Attach
-   exactly the six `.deb` files and their matching `.deb.sha256` files from
-   that run. Do not mix builds from different source revisions.
+2. Create and publish a stable GitHub release using tag `v<upstream>`
+   (for example `v1.27.2`). If that upstream Git tag already exists, do not
+   move it; record the exact downstream CI build commit in the release notes.
+   Attach exactly the six `.deb` files and their matching `.deb.sha256` files
+   from that run. Do not mix builds from different source revisions.
+   For subsequent packaging revisions of the same upstream version, use a
+   separate tag `v<upstream>-variants<revision>` (e.g. `v1.27.2-variants3`)
+   to retain previously approved assets and manifest entries.
 3. Append six rows to `packaging/apt-releases.txt` on the existing
    `wayland-nvml` publishing branch, using the exact package names, Debian
    versions and SHA-256 digests of the approved assets. The four-column format
