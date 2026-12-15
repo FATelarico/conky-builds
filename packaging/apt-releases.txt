@@ -5,10 +5,9 @@ v1.27.1-wayland-nvml1 1.27.1-1+wayland.nvml1 870d32a44bfad930c92e0a4714dae99ac46
 v1.27.2-wayland-nvml1 1.27.2-1+wayland.nvml1 e46526b26266094134e529caeda1d35225f3c39d0ccfd044467d525ac2eb7f72
 # Keep rows 3-5 (legacy releases of conky-wayland-nvml) unchanged!
 # Multi-variant releases: TAG PACKAGE VERSION SHA256 (exactly six rows per tag).
-v1.27.2 conky-desktop 1.27.2-1+desktop.generic2 949fe835d0ae5a6c31f5e2e8af7767a91bbeb1a72ae39f7a10bc46a695922922
-v1.27.2 conky-desktop-nvml 1.27.2-1+desktop.nvml2 ca9802773c1c52421a547b83fb3376ff3c81bcbd7185b4aef0203bf910a2a7b4
-v1.27.2 conky-wayland 1.27.2-1+wayland.generic2 a3d57d4f51b044bc1bafd73fb1765c8c8e717a67492e1b0d2e4b00365cc16dcd
-v1.27.2 conky-wayland-nvml 1.27.2-1+wayland.nvml2 701973bfc6d7ef0868c0833db0e67e493630eef242f4cb89e82da9f064bc527b
-v1.27.2 conky-x11 1.27.2-1+x11.generic2 f4256a27e2d6334fa676b762e2ee28ab82bc5b66aa539fa3fc97b4b024370aba
-v1.27.2 conky-x11-nvml 1.27.2-1+x11.nvml2 abffbb054b2a9975461f12cca1550988f213d5f1a6cbcf632afb28825fe658d5
-6 /tmp/conky-manifest-entries.txt
+v1.27.2 conky-desktop 1.27.2-2+conkybuilds 1640a6927d88b15bd69cbb801c35e4f13fa50065d8ed3b5a510bab6c0a126120
+v1.27.2 conky-desktop-nvml 1.27.2-2+conkybuilds 7681b22044c11b1ee4536cfb1887f29d4dc32c6e5d826a884c894bfb4f443e18
+v1.27.2 conky-wayland 1.27.2-2+conkybuilds 5e2dbc607107e8bef30d35c3cd8ab4b99ab9a795f5d0012e40d72b532cb727d4
+v1.27.2 conky-wayland-nvml 1.27.2-2+conkybuilds 04b94b75dba48124397c29bd04cbfde8ac4ed4822765dfcfa0780b65b693ce6a
+v1.27.2 conky-x11 1.27.2-2+conkybuilds 0608586415821588da21667ed67e2935401efe71e58b1f6d31fa0bc0935c96a1
+v1.27.2 conky-x11-nvml 1.27.2-2+conkybuilds c26c6153a0a2196a047594e9681354a2f04fc002b9d01c6dd1c242eeef352783
