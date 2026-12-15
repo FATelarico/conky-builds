@@ -20,7 +20,7 @@
 
 </br><div align="center">
 
-<img width="720" alt="Logo" src="https://github.com/user-attachments/assets/98a2a1ef-0319-4a61-abf4-f3280222d35e" />
+<img width="480" alt="Logo" src="https://github.com/user-attachments/assets/90043dde-a676-446c-ac2b-1bd20a9410ae" />
 
 </div></br>
 
